@@ -1,7 +1,5 @@
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from database import get_db
 from models import User, StudentProfile, FacultyProfile
 from schemas import (
     UserCreate, UserLogin, UserResponse, UserWithProfile, 
@@ -16,18 +14,18 @@ from auth import (
 router = APIRouter()
 
 @router.post("/register", response_model=UserResponse)
-async def register_user(user: UserCreate, db: Session = Depends(get_db)):
+async def register_user(user: UserCreate):
     """Register a new user (student or faculty)."""
     
     # Check if username already exists
-    if get_user_by_username(db, user.username):
+    if await get_user_by_username(user.username):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Username already registered"
         )
     
     # Check if email already exists
-    if get_user_by_email(db, user.email):
+    if await get_user_by_email(user.email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
@@ -50,27 +48,23 @@ async def register_user(user: UserCreate, db: Session = Depends(get_db)):
         full_name=user.full_name
     )
     
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
+    await db_user.insert()
     
     # Create profile based on role
     if user.role == "student":
         student_profile = StudentProfile(user_id=db_user.id)
-        db.add(student_profile)
+        await student_profile.insert()
     elif user.role == "faculty":
         faculty_profile = FacultyProfile(user_id=db_user.id)
-        db.add(faculty_profile)
-    
-    db.commit()
+        await faculty_profile.insert()
     
     return db_user
 
 @router.post("/login", response_model=Token)
-async def login_user(user_credentials: UserLogin, db: Session = Depends(get_db)):
-    """Authenticate user and return JWT token."""
+async def login_user(user_credentials: UserLogin):
+    """Authenticate user (teacher/faculty) and return JWT token."""
     
-    user = authenticate_user(db, user_credentials.username, user_credentials.password)
+    user = await authenticate_user(user_credentials.username, user_credentials.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -84,9 +78,16 @@ async def login_user(user_credentials: UserLogin, db: Session = Depends(get_db))
             detail="User account is inactive"
         )
     
+    # Check if user is a teacher/faculty
+    if user.role != "faculty":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. This endpoint is for teachers/faculty only. Students should use certificate-based login."
+        )
+    
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": user.username}, expires_delta=access_token_expires
+        data={"sub": user.username, "type": "user", "role": user.role}, expires_delta=access_token_expires
     )
     
     return {"access_token": access_token, "token_type": "bearer"}
@@ -100,9 +101,11 @@ async def get_current_user_info(current_user: User = Depends(get_current_user)):
 async def get_user_profile(current_user: User = Depends(get_current_user)):
     """Get user profile based on role."""
     if current_user.role == "student":
-        return current_user.student_profile
+        profile = await StudentProfile.find_one(StudentProfile.user_id == current_user.id)
+        return profile
     elif current_user.role == "faculty":
-        return current_user.faculty_profile
+        profile = await FacultyProfile.find_one(FacultyProfile.user_id == current_user.id)
+        return profile
     else:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -112,15 +115,12 @@ async def get_user_profile(current_user: User = Depends(get_current_user)):
 @router.put("/profile")
 async def update_user_profile(
     profile_data: dict,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    current_user: User = Depends(get_current_user)
 ):
     """Update user profile based on role."""
     
     if current_user.role == "student":
-        profile = db.query(StudentProfile).filter(
-            StudentProfile.user_id == current_user.id
-        ).first()
+        profile = await StudentProfile.find_one(StudentProfile.user_id == current_user.id)
         
         if not profile:
             raise HTTPException(
@@ -133,11 +133,11 @@ async def update_user_profile(
         for field, value in profile_data.items():
             if field in allowed_fields and hasattr(profile, field):
                 setattr(profile, field, value)
+        
+        await profile.save()
     
     elif current_user.role == "faculty":
-        profile = db.query(FacultyProfile).filter(
-            FacultyProfile.user_id == current_user.id
-        ).first()
+        profile = await FacultyProfile.find_one(FacultyProfile.user_id == current_user.id)
         
         if not profile:
             raise HTTPException(
@@ -150,6 +150,8 @@ async def update_user_profile(
         for field, value in profile_data.items():
             if field in allowed_fields and hasattr(profile, field):
                 setattr(profile, field, value)
+        
+        await profile.save()
     
     else:
         raise HTTPException(
@@ -157,13 +159,10 @@ async def update_user_profile(
             detail="Invalid user role"
         )
     
-    db.commit()
-    db.refresh(profile)
-    
     return {"message": "Profile updated successfully", "profile": profile}
 
 @router.post("/seed_demo")
-async def seed_demo_users(db: Session = Depends(get_db)):
+async def seed_demo_users():
     """Create demo student and faculty users if they don't exist."""
     created = []
     users = [
@@ -171,7 +170,7 @@ async def seed_demo_users(db: Session = Depends(get_db)):
         {"username": "faculty1", "email": "faculty1@example.com", "role": "faculty"},
     ]
     for u in users:
-        existing = get_user_by_username(db, u["username"]) or get_user_by_email(db, u["email"])
+        existing = await get_user_by_username(u["username"]) or await get_user_by_email(u["email"])
         if not existing:
             db_user = User(
                 username=u["username"],
@@ -180,27 +179,25 @@ async def seed_demo_users(db: Session = Depends(get_db)):
                 role=u["role"],
                 full_name=u["username"].title()
             )
-            db.add(db_user)
-            db.commit()
-            db.refresh(db_user)
+            await db_user.insert()
             if u["role"] == "student":
-                db.add(StudentProfile(user_id=db_user.id))
+                student_profile = StudentProfile(user_id=db_user.id)
+                await student_profile.insert()
             else:
-                db.add(FacultyProfile(user_id=db_user.id))
-            db.commit()
+                faculty_profile = FacultyProfile(user_id=db_user.id)
+                await faculty_profile.insert()
             created.append(u["username"])
     return {"created": created}
 
 @router.post("/reset_demo")
-async def reset_demo_passwords(db: Session = Depends(get_db)):
+async def reset_demo_passwords():
     """Reset demo users' passwords to 'demo123' with current hashing scheme."""
     usernames = ["student1", "faculty1"]
     updated = []
     for uname in usernames:
-        user = get_user_by_username(db, uname)
+        user = await get_user_by_username(uname)
         if user:
             user.hashed_password = get_password_hash("demo123")
-            db.add(user)
+            await user.save()
             updated.append(uname)
-    db.commit()
     return {"updated": updated}

@@ -8,6 +8,7 @@ import { EventDiscovery } from './components/EventDiscovery';
 import { Portfolio } from './components/Portfolio';
 import { Reports } from './components/Reports';
 import { FacultyDashboard } from './components/FacultyDashboard';
+import { CertificateSubmission } from './components/CertificateSubmission';
 import { useAuth } from './hooks/useAuth';
 
 // Protected Route Component
@@ -48,6 +49,10 @@ export default function App() {
         <Route 
           path="/login" 
           element={user ? <Navigate to={user.role === 'student' ? '/dashboard' : '/faculty/dashboard'} replace /> : <Login />} 
+        />
+        <Route 
+          path="/submit-certificate" 
+          element={<CertificateSubmission />} 
         />
         
         {/* Student Routes */}

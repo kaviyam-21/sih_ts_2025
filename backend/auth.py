@@ -4,14 +4,20 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
-from database import get_db
-from models import User
+from models import User, Certificate
+import os
+from dotenv import load_dotenv
 
-# Configuration
-SECRET_KEY = "your-secret-key-here-change-in-production"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+# Load environment variables (with error handling)
+try:
+    load_dotenv()
+except:
+    pass  # Continue without .env file
+
+# Configuration from environment variables
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "your-super-secret-jwt-key-change-in-production-12345")
+ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
 # Password hashing: verify both pbkdf2_sha256 and bcrypt; prefer pbkdf2_sha256 for new hashes
 pwd_context = CryptContext(schemes=["pbkdf2_sha256", "bcrypt"], deprecated="auto")
@@ -50,32 +56,36 @@ def verify_token(token: str) -> Optional[dict]:
     except JWTError:
         return None
 
-def get_user_by_username(db: Session, username: str) -> Optional[User]:
+async def get_user_by_username(username: str) -> Optional[User]:
     """Get user by username from database."""
-    return db.query(User).filter(User.username == username).first()
+    return await User.find_one(User.username == username)
 
-def get_user_by_email(db: Session, email: str) -> Optional[User]:
+async def get_user_by_email(email: str) -> Optional[User]:
     """Get user by email from database."""
-    return db.query(User).filter(User.email == email).first()
+    return await User.find_one(User.email == email)
 
-def get_user_by_identifier(db: Session, identifier: str) -> Optional[User]:
+async def get_user_by_identifier(identifier: str) -> Optional[User]:
     """Get user by either username or email based on the identifier."""
     if "@" in identifier:
-        return get_user_by_email(db, identifier)
-    return get_user_by_username(db, identifier)
+        return await get_user_by_email(identifier)
+    return await get_user_by_username(identifier)
 
-def authenticate_user(db: Session, identifier: str, password: str) -> Optional[User]:
+async def authenticate_user(identifier: str, password: str) -> Optional[User]:
     """Authenticate user with username or email and password."""
-    user = get_user_by_identifier(db, identifier)
+    user = await get_user_by_identifier(identifier)
     if not user:
         return None
     if not verify_password(password, user.hashed_password):
         return None
     return user
 
+async def authenticate_certificate_user(student_name: str) -> Optional[Certificate]:
+    """Authenticate user based on certificate (student_name must exist in certificates collection)."""
+    certificate = await Certificate.find_one(Certificate.student_name == student_name)
+    return certificate
+
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-    db: Session = Depends(get_db)
+    credentials: HTTPAuthorizationCredentials = Depends(security)
 ) -> User:
     """Get current user from JWT token."""
     credentials_exception = HTTPException(
@@ -94,7 +104,7 @@ async def get_current_user(
     if username is None:
         raise credentials_exception
     
-    user = get_user_by_username(db, username)
+    user = await get_user_by_username(username)
     if user is None:
         raise credentials_exception
     

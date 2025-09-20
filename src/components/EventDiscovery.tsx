@@ -7,9 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Calendar, MapPin, Users, Clock, Search, Filter, Bookmark, ExternalLink } from 'lucide-react';
 import { useDataStore } from '../hooks/useDataStore';
+import { skillfolioAPI, CertificateResponse } from '../services/api';
+import { useState, useEffect } from 'react';
 
 export function EventDiscovery() {
   const { events: sharedEvents } = useDataStore();
+  const [certificates, setCertificates] = useState<CertificateResponse[]>([]);
   
   // Debug: Log shared events to see if they're being received
   console.log('EventDiscovery - sharedEvents:', sharedEvents);
@@ -17,6 +20,19 @@ export function EventDiscovery() {
   const [selectedType, setSelectedType] = useState('all');
   const [selectedSkill, setSelectedSkill] = useState('all');
   const [savedEvents, setSavedEvents] = useState(new Set<number>());
+
+  // Fetch certificates from MongoDB
+  useEffect(() => {
+    const fetchCertificates = async () => {
+      try {
+        const certs = await skillfolioAPI.getAllCertificates();
+        setCertificates(certs);
+      } catch (err) {
+        console.error('Failed to fetch certificates:', err);
+      }
+    };
+    fetchCertificates();
+  }, []);
 
   const eventTypes = ['Conference', 'Competition', 'Workshop', 'Internship', 'Webinar', 'Hackathon'];
   const skillAreas = ['Programming', 'Design', 'Business', 'Data Science', 'Cybersecurity', 'Marketing'];
@@ -219,9 +235,10 @@ export function EventDiscovery() {
       </Card>
 
       <Tabs defaultValue="all" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="all">All Events ({upcomingEvents.length})</TabsTrigger>
           <TabsTrigger value="saved">Saved Events ({savedEventsList.length})</TabsTrigger>
+          <TabsTrigger value="certificates">Certificates ({certificates.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="all" className="space-y-4">
@@ -372,6 +389,62 @@ export function EventDiscovery() {
                           Apply Now
                         </Button>
                       </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="certificates" className="space-y-4">
+          {certificates.length === 0 ? (
+            <Card>
+              <CardContent className="p-8 text-center">
+                <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No certificates found</h3>
+                <p className="text-gray-600">Submit certificates to see them here.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {certificates.map((certificate) => (
+                <Card key={certificate.id} className="hover:shadow-lg transition-all duration-300">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Badge variant="default" className="text-xs bg-green-600">
+                            Certificate
+                          </Badge>
+                          <Badge variant="outline" className="text-xs">
+                            {certificate.issuer}
+                          </Badge>
+                        </div>
+                        <CardTitle className="text-lg leading-tight">{certificate.event}</CardTitle>
+                        <CardDescription className="text-sm text-gray-600">
+                          Student: {certificate.student_name}
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center space-x-4 text-sm text-gray-600">
+                      <div className="flex items-center space-x-1">
+                        <Calendar className="w-4 h-4" />
+                        <span>{new Date(certificate.date).toLocaleDateString()}</span>
+                      </div>
+                      {certificate.pdf_filename && (
+                        <div className="flex items-center space-x-1">
+                          <ExternalLink className="w-4 h-4" />
+                          <span>{certificate.pdf_filename}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex space-x-2 pt-2">
+                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                        Verified
+                      </Badge>
                     </div>
                   </CardContent>
                 </Card>

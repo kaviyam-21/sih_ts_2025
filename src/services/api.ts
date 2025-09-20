@@ -97,6 +97,37 @@ export interface LoginResponse {
   token_type: string;
 }
 
+// Certificate-related interfaces for MongoDB integration
+export interface CertificateData {
+  student_name: string;
+  event: string;
+  date: string;
+  issuer: string;
+  pdf_filename?: string;
+  pdf_data?: string;
+}
+
+export interface CertificateResponse {
+  id: string;
+  student_name: string;
+  event: string;
+  date: string;
+  issuer: string;
+  pdf_filename?: string;
+  pdf_data?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CertificateSubmissionResponse {
+  message: string;
+  certificate_id: string;
+}
+
+export interface CertificateLoginData {
+  student_name: string;
+}
+
 // API functions
 export const authAPI = {
   // Register new user
@@ -142,6 +173,27 @@ export const facultyAPI = {
   // Get faculty dashboard
   getDashboard: async () => {
     const response = await api.get('/faculty/dashboard');
+    return response.data;
+  },
+};
+
+// MongoDB-based API functions for Skillfolio
+export const skillfolioAPI = {
+  // Submit certificate data
+  submitCertificate: async (data: CertificateData): Promise<CertificateSubmissionResponse> => {
+    const response = await api.post<CertificateSubmissionResponse>('/submit-certificate', data);
+    return response.data;
+  },
+
+  // Get all certificates
+  getAllCertificates: async (): Promise<CertificateResponse[]> => {
+    const response = await api.get<CertificateResponse[]>('/certificates');
+    return response.data;
+  },
+
+  // Certificate-based login
+  certificateLogin: async (data: CertificateLoginData): Promise<LoginResponse> => {
+    const response = await api.post<LoginResponse>('/login', data);
     return response.data;
   },
 };

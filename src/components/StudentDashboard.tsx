@@ -5,7 +5,7 @@ import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Award, Calendar, Briefcase, Heart, TrendingUp, Star } from 'lucide-react';
-import { studentAPI, getAuthToken } from '../services/api';
+import { studentAPI, getAuthToken, skillfolioAPI, CertificateResponse } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import { useDataStore } from '../hooks/useDataStore';
 
@@ -16,6 +16,7 @@ export function StudentDashboard() {
   const [userInfo, setUserInfo] = useState<{ id: number; username: string; email: string; role: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [certificates, setCertificates] = useState<CertificateResponse[]>([]);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -28,6 +29,15 @@ export function StudentDashboard() {
           role: 'student'
         });
         setWelcome(`Welcome to student dashboard, ${(user?.full_name || user?.username) ?? 'Student'}!`);
+        
+        // Fetch certificates from MongoDB
+        try {
+          const certs = await skillfolioAPI.getAllCertificates();
+          setCertificates(certs);
+        } catch (err) {
+          console.error('Failed to fetch certificates:', err);
+        }
+        
         setLoading(false);
         return;
       }
@@ -35,6 +45,10 @@ export function StudentDashboard() {
         const data = await studentAPI.getDashboard();
         setWelcome(data.message);
         setUserInfo(data.user);
+        
+        // Fetch certificates from MongoDB
+        const certs = await skillfolioAPI.getAllCertificates();
+        setCertificates(certs);
       } catch (err) {
         setError('Failed to load dashboard.');
       } finally {
@@ -80,12 +94,12 @@ export function StudentDashboard() {
     { month: 'Jun', activities: 7 }
   ];
 
-  // Convert shared submissions to recent achievements format
-  const recentAchievements = submissions.slice(0, 4).map(submission => ({
-    title: submission.title,
-    type: submission.type || 'Achievement',
-    date: submission.dateSubmitted ? new Date(submission.dateSubmitted).toLocaleDateString() : 'Recently',
-    status: submission.status === 'Approved' ? 'verified' : submission.status === 'Pending' ? 'pending' : 'rejected'
+  // Convert certificates from MongoDB to recent achievements format
+  const recentAchievements = certificates.slice(0, 4).map(cert => ({
+    title: cert.event,
+    type: 'Certificate',
+    date: new Date(cert.date).toLocaleDateString(),
+    status: 'verified' as const
   }));
 
   if (loading) {

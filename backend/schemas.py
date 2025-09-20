@@ -1,6 +1,7 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from typing import Optional
 from datetime import datetime
+from bson import ObjectId
 
 # User schemas
 class UserBase(BaseModel):
@@ -17,13 +18,12 @@ class UserLogin(BaseModel):
     password: str
 
 class UserResponse(UserBase):
-    id: int
+    model_config = ConfigDict(arbitrary_types_allowed=True, from_attributes=True, populate_by_name=True)
+    
+    id: ObjectId = Field(alias="_id")
     role: str
     is_active: bool
     created_at: datetime
-    
-    class Config:
-        from_attributes = True
 
 class Token(BaseModel):
     access_token: str
@@ -45,11 +45,10 @@ class StudentProfileCreate(StudentProfileBase):
     pass
 
 class StudentProfileResponse(StudentProfileBase):
-    id: int
-    user_id: int
+    model_config = ConfigDict(arbitrary_types_allowed=True, from_attributes=True, populate_by_name=True)
     
-    class Config:
-        from_attributes = True
+    id: ObjectId = Field(alias="_id")
+    user_id: ObjectId
 
 # Faculty Profile schemas
 class FacultyProfileBase(BaseModel):
@@ -62,13 +61,40 @@ class FacultyProfileCreate(FacultyProfileBase):
     pass
 
 class FacultyProfileResponse(FacultyProfileBase):
-    id: int
-    user_id: int
+    model_config = ConfigDict(arbitrary_types_allowed=True, from_attributes=True, populate_by_name=True)
     
-    class Config:
-        from_attributes = True
+    id: ObjectId = Field(alias="_id")
+    user_id: ObjectId
 
 # Complete User with Profile
 class UserWithProfile(UserResponse):
     student_profile: Optional[StudentProfileResponse] = None
     faculty_profile: Optional[FacultyProfileResponse] = None
+
+# Certificate schemas
+class CertificateBase(BaseModel):
+    student_name: str
+    event: str
+    date: datetime
+    issuer: str
+    pdf_filename: Optional[str] = None
+
+class CertificateCreate(CertificateBase):
+    pdf_data: Optional[str] = None  # Base64 encoded PDF data
+
+class CertificateResponse(CertificateBase):
+    model_config = ConfigDict(arbitrary_types_allowed=True, from_attributes=True, populate_by_name=True)
+    
+    id: str = Field(alias="_id")
+    pdf_data: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+# Certificate login schema
+class CertificateLogin(BaseModel):
+    student_name: str
+
+# Certificate submission response
+class CertificateSubmissionResponse(BaseModel):
+    message: str
+    certificate_id: str
