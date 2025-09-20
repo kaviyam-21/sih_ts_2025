@@ -113,8 +113,10 @@ export interface CertificateResponse {
   event: string;
   date: string;
   issuer: string;
-  pdf_filename?: string;
-  pdf_data?: string;
+  file_url?: string;
+  file_name?: string;
+  file_size?: number;
+  file_type?: string;
   created_at: string;
   updated_at: string;
 }
@@ -179,15 +181,25 @@ export const facultyAPI = {
 
 // MongoDB-based API functions for Skillfolio
 export const skillfolioAPI = {
-  // Submit certificate data
-  submitCertificate: async (data: CertificateData): Promise<CertificateSubmissionResponse> => {
-    const response = await api.post<CertificateSubmissionResponse>('/submit-certificate', data);
+  // Submit certificate with file upload
+  submitCertificate: async (formData: FormData): Promise<CertificateSubmissionResponse> => {
+    const response = await api.post<CertificateSubmissionResponse>('/submit-certificate', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 
-  // Get all certificates
-  getAllCertificates: async (): Promise<CertificateResponse[]> => {
+  // Get student's certificates (requires JWT)
+  getStudentCertificates: async (): Promise<CertificateResponse[]> => {
     const response = await api.get<CertificateResponse[]>('/certificates');
+    return response.data;
+  },
+
+  // Get all certificates (admin/debug endpoint)
+  getAllCertificates: async (): Promise<CertificateResponse[]> => {
+    const response = await api.get<CertificateResponse[]>('/all-certificates');
     return response.data;
   },
 

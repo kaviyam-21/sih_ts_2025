@@ -62,7 +62,7 @@ async def register_user(user: UserCreate):
 
 @router.post("/login", response_model=Token)
 async def login_user(user_credentials: UserLogin):
-    """Authenticate user (teacher/faculty) and return JWT token."""
+    """Authenticate user (student or faculty) and return JWT token."""
     
     user = await authenticate_user(user_credentials.username, user_credentials.password)
     if not user:
@@ -76,13 +76,6 @@ async def login_user(user_credentials: UserLogin):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account is inactive"
-        )
-    
-    # Check if user is a teacher/faculty
-    if user.role != "faculty":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied. This endpoint is for teachers/faculty only. Students should use certificate-based login."
         )
     
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)

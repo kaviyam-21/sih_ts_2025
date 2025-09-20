@@ -12,7 +12,7 @@ import { skillfolioAPI } from '../services/api';
 export function Login() {
   const { login, loginDummy } = useAuth();
   const navigate = useNavigate();
-  const [studentForm, setStudentForm] = useState({ student_name: '' });
+  const [studentForm, setStudentForm] = useState({ username: '', password: '' });
   const [facultyForm, setFacultyForm] = useState({ username: '', password: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,41 +22,37 @@ export function Login() {
     setError(null);
     setSubmitting(true);
     try {
-      // Try certificate-based login with MongoDB
-      const response = await skillfolioAPI.certificateLogin({
-        student_name: studentForm.student_name
-      });
-      
-      // Store the token
-      localStorage.setItem('access_token', response.access_token);
-      
-      // Create a dummy user object for the frontend
-      const studentUser = {
-        id: 1,
-        username: studentForm.student_name,
-        email: `${studentForm.student_name.toLowerCase().replace(' ', '.')}@university.edu`,
-        full_name: studentForm.student_name,
-        role: 'student',
-        is_active: true,
-        created_at: new Date().toISOString(),
-        student_profile: {
+      // Check for demo credentials first
+      if (studentForm.username === 'student1' && studentForm.password === 'demo123') {
+        loginDummy({
           id: 1,
-          user_id: 1,
-          student_id: 'CS2021001',
-          major: 'Computer Science',
-          year_of_study: '3rd Year',
-          gpa: '8.7',
-          university: 'Demo University',
-          bio: 'Aspiring software engineer.'
-        }
-      };
+          username: 'student1',
+          email: 'student1@university.edu',
+          full_name: 'John Doe',
+          role: 'student',
+          is_active: true,
+          created_at: new Date().toISOString(),
+          student_profile: {
+            id: 1,
+            user_id: 1,
+            student_id: 'CS2021001',
+            major: 'Computer Science',
+            year_of_study: '3rd Year',
+            gpa: '8.7',
+            university: 'Demo University',
+            bio: 'Aspiring software engineer.'
+          }
+        } as any);
+        navigate('/dashboard', { replace: true });
+        return;
+      }
       
-      // Use the dummy login function to set the user
-      loginDummy(studentUser as any);
+      // Try real backend login
+      await login(studentForm.username, studentForm.password);
       navigate('/dashboard', { replace: true });
       
     } catch (err) {
-      setError('Student name not found. Please submit a certificate first or check your name.');
+      setError('Invalid credentials. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -134,13 +130,24 @@ export function Login() {
             <TabsContent value="student">
               <form onSubmit={handleStudentLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="student-name">Student Name</Label>
+                  <Label htmlFor="student-username">Username</Label>
                   <Input
-                    id="student-name"
+                    id="student-username"
                     type="text"
-                    placeholder="Enter your full name"
-                    value={studentForm.student_name}
-                    onChange={(e) => setStudentForm({ ...studentForm, student_name: e.target.value })}
+                    placeholder="Enter your username"
+                    value={studentForm.username}
+                    onChange={(e) => setStudentForm({ ...studentForm, username: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="student-password">Password</Label>
+                  <Input
+                    id="student-password"
+                    type="password"
+                    placeholder="Enter your password"
+                    value={studentForm.password}
+                    onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })}
                     required
                   />
                 </div>
@@ -149,7 +156,9 @@ export function Login() {
                 </Button>
               </form>
               <div className="mt-4 text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
-                <p><strong>Note:</strong> You must have submitted a certificate first to login. Your name must match exactly as entered when submitting certificates.</p>
+                <p><strong>Demo Credentials:</strong></p>
+                <p>Username: <code>student1</code></p>
+                <p>Password: <code>demo123</code></p>
               </div>
             </TabsContent>
 
@@ -181,6 +190,11 @@ export function Login() {
                   {submitting ? 'Signing in...' : 'Login as Teacher'}
                 </Button>
               </form>
+              <div className="mt-4 text-sm text-gray-600 bg-teal-50 p-3 rounded-lg">
+                <p><strong>Demo Credentials:</strong></p>
+                <p>Username: <code>faculty1</code></p>
+                <p>Password: <code>demo123</code></p>
+              </div>
             </TabsContent>
           </Tabs>
 

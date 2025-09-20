@@ -77,16 +77,18 @@ class CertificateBase(BaseModel):
     event: str
     date: datetime
     issuer: str
-    pdf_filename: Optional[str] = None
 
 class CertificateCreate(CertificateBase):
-    pdf_data: Optional[str] = None  # Base64 encoded PDF data
+    pass  # File will be handled separately in multipart form
 
 class CertificateResponse(CertificateBase):
     model_config = ConfigDict(arbitrary_types_allowed=True, from_attributes=True, populate_by_name=True)
     
     id: str = Field(alias="_id")
-    pdf_data: Optional[str] = None
+    file_url: Optional[str] = None
+    file_name: Optional[str] = None
+    file_size: Optional[int] = None
+    file_type: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

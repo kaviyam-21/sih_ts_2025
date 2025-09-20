@@ -42,15 +42,20 @@ export function StudentDashboard() {
         return;
       }
       try {
-        const data = await studentAPI.getDashboard();
-        setWelcome(data.message);
-        setUserInfo(data.user);
-        
-        // Fetch certificates from MongoDB
-        const certs = await skillfolioAPI.getAllCertificates();
+        // For JWT authenticated users, fetch their specific certificates
+        const certs = await skillfolioAPI.getStudentCertificates();
         setCertificates(certs);
-      } catch (err) {
-        setError('Failed to load dashboard.');
+        
+        setUserInfo({
+          id: user?.id || 0,
+          username: user?.username || 'student',
+          email: user?.email || '',
+          role: 'student'
+        });
+        setWelcome(`Welcome to your dashboard, ${(user?.full_name || user?.username) ?? 'Student'}!`);
+        
+      } catch (err: any) {
+        setError(err.response?.data?.detail || 'Failed to load dashboard');
       } finally {
         setLoading(false);
       }
@@ -71,18 +76,18 @@ export function StudentDashboard() {
   };
 
   const quickStats = [
-    { label: 'Certifications Earned', value: submissions.filter(s => s.status === 'Approved').length, icon: Award, color: 'text-blue-600' },
+    { label: 'Certifications Earned', value: certificates.length, icon: Award, color: 'text-blue-600' },
     { label: 'Events Attended', value: events.length, icon: Calendar, color: 'text-teal-600' },
     { label: 'Pending Reviews', value: submissions.filter(s => s.status === 'Pending').length, icon: Briefcase, color: 'text-purple-600' },
     { label: 'Total Submissions', value: submissions.length, icon: Heart, color: 'text-orange-600' }
   ];
 
   const participationData = [
-    { name: 'Conferences', value: 8, color: '#2563EB' },
-    { name: 'Certifications', value: 12, color: '#14B8A6' },
-    { name: 'Competitions', value: 5, color: '#f59e0b' },
-    { name: 'Leadership', value: 3, color: '#8b5cf6' },
-    { name: 'Community Service', value: 6, color: '#ef4444' }
+    { name: 'Certifications', value: certificates.length, color: '#14B8A6' },
+    { name: 'Events', value: events.length, color: '#2563EB' },
+    { name: 'Submissions', value: submissions.length, color: '#f59e0b' },
+    { name: 'Approved', value: submissions.filter(s => s.status === 'Approved').length, color: '#8b5cf6' },
+    { name: 'Pending', value: submissions.filter(s => s.status === 'Pending').length, color: '#ef4444' }
   ];
 
   const monthlyTrends = [
@@ -96,9 +101,13 @@ export function StudentDashboard() {
 
   // Convert certificates from MongoDB to recent achievements format
   const recentAchievements = certificates.slice(0, 4).map(cert => ({
+    id: cert.id,
     title: cert.event,
     type: 'Certificate',
     date: new Date(cert.date).toLocaleDateString(),
+    issuer: cert.issuer,
+    file_url: cert.file_url,
+    file_name: cert.file_name,
     status: 'verified' as const
   }));
 
@@ -253,10 +262,21 @@ export function StudentDashboard() {
         <CardContent>
           <div className="space-y-4">
             {recentAchievements.map((achievement, index) => (
-              <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div key={achievement.id || index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                 <div className="flex-1">
                   <h4 className="font-medium text-gray-900">{achievement.title}</h4>
                   <p className="text-sm text-gray-600">{achievement.type} • {achievement.date}</p>
+                  <p className="text-xs text-gray-500">Issued by: {achievement.issuer}</p>
+                  {achievement.file_url && (
+                    <a 
+                      href={`http://localhost:8000${achievement.file_url}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-blue-600 hover:text-blue-800 underline mt-1 inline-block"
+                    >
+                      📄 View Certificate
+                    </a>
+                  )}
                 </div>
                 <Badge 
                   variant={achievement.status === 'verified' ? 'default' : 'secondary'}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
@@ -8,7 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Calendar, MapPin, Users, Clock, Search, Filter, Bookmark, ExternalLink } from 'lucide-react';
 import { useDataStore } from '../hooks/useDataStore';
 import { skillfolioAPI, CertificateResponse } from '../services/api';
-import { useState, useEffect } from 'react';
 
 export function EventDiscovery() {
   const { events: sharedEvents } = useDataStore();

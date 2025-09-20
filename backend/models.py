@@ -77,8 +77,10 @@ class Certificate(Document):
     event: str
     date: datetime
     issuer: str
-    pdf_filename: Optional[str] = None
-    pdf_data: Optional[str] = None  # Base64 encoded PDF data
+    file_url: Optional[str] = None  # Path to uploaded file
+    file_name: Optional[str] = None  # Original filename
+    file_size: Optional[int] = None  # File size in bytes
+    file_type: Optional[str] = None  # MIME type
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
     

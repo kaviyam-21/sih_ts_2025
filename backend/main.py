@@ -1,17 +1,23 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from routers import users, students, faculty, portfolio, chatbot, events, certificates
 from database import init_database, close_database
 from models import Certificate, StudentUser
 from schemas import CertificateCreate, CertificateResponse, CertificateLogin, CertificateSubmissionResponse, Token
-from auth import create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
-from datetime import timedelta
+from auth import create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES, verify_token
+from file_utils import save_uploaded_file, get_file_url
+from datetime import timedelta, datetime
+import os
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
     await init_database()
+    # Ensure upload directory exists
+    os.makedirs("uploads", exist_ok=True)
+    print("✅ MongoDB connected")
     yield
     # Shutdown
     await close_database()
@@ -31,6 +37,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount static files for serving uploaded files
+app.mount("/files", StaticFiles(directory="uploads"), name="files")
+
 # Include routers
 app.include_router(users.router, prefix="/users", tags=["users"])
 app.include_router(students.router, prefix="/students", tags=["students"])
@@ -48,16 +57,62 @@ async def root():
 async def health_check():
     return {"status": "healthy"}
 
+# JWT Authentication dependency
+async def get_current_student_from_token(authorization: str = Depends(lambda: None)):
+    """Extract and validate JWT token to get current student."""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing or invalid authorization header",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    token = authorization.split(" ")[1]
+    payload = verify_token(token)
+    
+    if payload is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    student_name = payload.get("sub")
+    if not student_name:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    return student_name
+
 # New Skillfolio endpoints for MongoDB integration
 @app.post("/submit-certificate", response_model=CertificateSubmissionResponse)
-async def submit_certificate(certificate_data: CertificateCreate):
-    """Submit certificate data and store it in the database."""
-    from fastapi import HTTPException, status
+async def submit_certificate(
+    event: str = Form(...),
+    date: str = Form(...),
+    issuer: str = Form(...),
+    file: UploadFile = File(...),
+    authorization: str = Depends(lambda: None)
+):
+    """Submit certificate with file upload. Requires JWT authentication."""
+    # Get current student from JWT token
+    student_name = await get_current_student_from_token(authorization)
+    
+    # Parse date
+    try:
+        parsed_date = datetime.fromisoformat(date.replace('Z', '+00:00'))
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid date format. Use ISO format."
+        )
     
     # Check if certificate already exists for this student and event
     existing_cert = await Certificate.find_one(
-        Certificate.student_name == certificate_data.student_name,
-        Certificate.event == certificate_data.event
+        Certificate.student_name == student_name,
+        Certificate.event == event
     )
     
     if existing_cert:
@@ -66,27 +121,24 @@ async def submit_certificate(certificate_data: CertificateCreate):
             detail="Certificate already exists for this student and event"
         )
     
+    # Save uploaded file
+    file_info = await save_uploaded_file(file, student_name)
+    
     # Create new certificate
     certificate = Certificate(
-        student_name=certificate_data.student_name,
-        event=certificate_data.event,
-        date=certificate_data.date,
-        issuer=certificate_data.issuer,
-        pdf_filename=certificate_data.pdf_filename,
-        pdf_data=certificate_data.pdf_data
+        student_name=student_name,
+        event=event,
+        date=parsed_date,
+        issuer=issuer,
+        file_url=file_info["file_url"],
+        file_name=file_info["file_name"],
+        file_size=file_info["file_size"],
+        file_type=file_info["file_type"]
     )
     
     await certificate.insert()
     
-    # Add student_name to users collection if not already present
-    existing_user = await StudentUser.find_one(
-        StudentUser.student_name == certificate_data.student_name
-    )
-    
-    if not existing_user:
-        student_user = StudentUser(student_name=certificate_data.student_name)
-        await student_user.insert()
-        print(f"✅ Added {certificate_data.student_name} to users collection")
+    print(f"✅ Certificate submitted for {student_name}: {event}")
     
     return CertificateSubmissionResponse(
         message="Certificate submitted successfully",
@@ -94,8 +146,41 @@ async def submit_certificate(certificate_data: CertificateCreate):
     )
 
 @app.get("/certificates", response_model=list[CertificateResponse])
+async def get_student_certificates(authorization: str = Depends(lambda: None)):
+    """Fetch certificates for the current student. Requires JWT authentication."""
+    # Get current student from JWT token
+    student_name = await get_current_student_from_token(authorization)
+    
+    try:
+        certificates = await Certificate.find(Certificate.student_name == student_name).to_list()
+        print(f"Found {len(certificates)} certificates for {student_name}")
+        
+        # Convert each certificate to response format
+        result = []
+        for cert in certificates:
+            try:
+                cert_data = cert.model_dump()
+                cert_data["id"] = str(cert_data["_id"])  # Convert ObjectId to string and rename to id
+                del cert_data["_id"]  # Remove the original _id field
+                # Convert file_url to accessible URL
+                if cert_data.get("file_url"):
+                    cert_data["file_url"] = get_file_url(cert_data["file_url"])
+                response_cert = CertificateResponse(**cert_data)
+                result.append(response_cert)
+            except Exception as e:
+                print(f"Error converting certificate {cert.id}: {e}")
+                continue
+        
+        return result
+    except Exception as e:
+        print(f"Error in get_student_certificates: {e}")
+        import traceback
+        traceback.print_exc()
+        raise
+
+@app.get("/all-certificates", response_model=list[CertificateResponse])
 async def get_all_certificates():
-    """Fetch all certificates from the database."""
+    """Fetch all certificates from the database (admin/debug endpoint)."""
     try:
         certificates = await Certificate.find_all().to_list()
         print(f"Found {len(certificates)} certificates")
@@ -105,7 +190,11 @@ async def get_all_certificates():
         for cert in certificates:
             try:
                 cert_data = cert.model_dump()
-                cert_data["_id"] = str(cert_data["_id"])  # Convert ObjectId to string
+                cert_data["id"] = str(cert_data["_id"])  # Convert ObjectId to string and rename to id
+                del cert_data["_id"]  # Remove the original _id field
+                # Convert file_url to accessible URL
+                if cert_data.get("file_url"):
+                    cert_data["file_url"] = get_file_url(cert_data["file_url"])
                 response_cert = CertificateResponse(**cert_data)
                 result.append(response_cert)
             except Exception as e:

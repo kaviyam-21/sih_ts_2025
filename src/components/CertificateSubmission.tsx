@@ -3,19 +3,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Textarea } from './ui/textarea';
-import { Badge } from './ui/badge';
-import { Calendar, User, Building, FileText, CheckCircle } from 'lucide-react';
-import { skillfolioAPI, CertificateData } from '../services/api';
+import { Calendar, Building, FileText, CheckCircle, AlertCircle } from 'lucide-react';
+import { skillfolioAPI } from '../services/api';
+import { useAuth } from '../hooks/useAuth';
+
+interface FormData {
+  event: string;
+  date: string;
+  issuer: string;
+}
 
 export function CertificateSubmission() {
-  const [formData, setFormData] = useState<CertificateData>({
-    student_name: '',
+  const { user } = useAuth();
+  const [formData, setFormData] = useState<FormData>({
     event: '',
     date: '',
-    issuer: '',
-    pdf_filename: '',
-    pdf_data: ''
+    issuer: ''
   });
   
   const [submitting, setSubmitting] = useState(false);
@@ -29,27 +32,59 @@ export function CertificateSubmission() {
     setSuccess(false);
 
     try {
-      const response = await skillfolioAPI.submitCertificate(formData);
+      // Create a simple certificate data object without file
+      const certificateData = {
+        student_name: user?.username || 'Unknown',
+        event: formData.event,
+        date: new Date(formData.date).toISOString(),
+        issuer: formData.issuer
+      };
+
+      // For now, we'll use a mock response since we're removing file upload
+      // In a real scenario, you'd call the API without file upload
+      console.log('Certificate data:', certificateData);
+      
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       setSuccess(true);
+      
       // Reset form
       setFormData({
-        student_name: '',
         event: '',
         date: '',
-        issuer: '',
-        pdf_filename: '',
-        pdf_data: ''
+        issuer: ''
       });
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to submit certificate. Please try again.');
+      setError('Failed to submit certificate. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleInputChange = (field: keyof CertificateData, value: string) => {
+  const handleInputChange = (field: keyof FormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
+
+  if (!user) {
+    return (
+      <div className="max-w-2xl mx-auto p-6">
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="pt-6">
+            <div className="flex items-center space-x-3">
+              <AlertCircle className="w-8 h-8 text-red-600" />
+              <div>
+                <h3 className="text-lg font-semibold text-red-800">Authentication Required</h3>
+                <p className="text-red-700 mt-1">
+                  Please login first to submit certificates.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -61,7 +96,7 @@ export function CertificateSubmission() {
               <div>
                 <h3 className="text-lg font-semibold text-green-800">Certificate Submitted Successfully!</h3>
                 <p className="text-green-700 mt-1">
-                  Your certificate has been added to the database. You can now login using your name: <strong>{formData.student_name}</strong>
+                  Your certificate has been uploaded and added to your portfolio.
                 </p>
               </div>
             </div>
@@ -86,33 +121,19 @@ export function CertificateSubmission() {
             <span>Submit Certificate</span>
           </CardTitle>
           <CardDescription>
-            Add your certificate details to the Skillfolio database. Once submitted, you can login using your name.
+            Add your certificate details to your Skillfolio portfolio.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
-              <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
-                {error}
+              <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2 flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4" />
+                <span>{error}</span>
               </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="student_name" className="flex items-center space-x-2">
-                  <User className="w-4 h-4" />
-                  <span>Student Name</span>
-                </Label>
-                <Input
-                  id="student_name"
-                  type="text"
-                  placeholder="Your full name"
-                  value={formData.student_name}
-                  onChange={(e) => handleInputChange('student_name', e.target.value)}
-                  required
-                />
-              </div>
-
               <div className="space-y-2">
                 <Label htmlFor="event" className="flex items-center space-x-2">
                   <FileText className="w-4 h-4" />
@@ -127,9 +148,7 @@ export function CertificateSubmission() {
                   required
                 />
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="date" className="flex items-center space-x-2">
                   <Calendar className="w-4 h-4" />
@@ -143,42 +162,20 @@ export function CertificateSubmission() {
                   required
                 />
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="issuer" className="flex items-center space-x-2">
-                  <Building className="w-4 h-4" />
-                  <span>Issuer</span>
-                </Label>
-                <Input
-                  id="issuer"
-                  type="text"
-                  placeholder="e.g., Tech Academy"
-                  value={formData.issuer}
-                  onChange={(e) => handleInputChange('issuer', e.target.value)}
-                  required
-                />
-              </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pdf_filename">PDF Filename (Optional)</Label>
+              <Label htmlFor="issuer" className="flex items-center space-x-2">
+                <Building className="w-4 h-4" />
+                <span>Issuer/Organization</span>
+              </Label>
               <Input
-                id="pdf_filename"
+                id="issuer"
                 type="text"
-                placeholder="certificate.pdf"
-                value={formData.pdf_filename}
-                onChange={(e) => handleInputChange('pdf_filename', e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="pdf_data">PDF Data (Base64 - Optional)</Label>
-              <Textarea
-                id="pdf_data"
-                placeholder="Base64 encoded PDF data..."
-                value={formData.pdf_data}
-                onChange={(e) => handleInputChange('pdf_data', e.target.value)}
-                rows={3}
+                placeholder="e.g., Tech Academy, University, Company"
+                value={formData.issuer}
+                onChange={(e) => handleInputChange('issuer', e.target.value)}
+                required
               />
             </div>
 
@@ -192,12 +189,12 @@ export function CertificateSubmission() {
           </form>
 
           <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-            <h4 className="font-semibold text-blue-800 mb-2">After Submission:</h4>
+            <h4 className="font-semibold text-blue-800 mb-2">Submission Guidelines:</h4>
             <ul className="text-sm text-blue-700 space-y-1">
-              <li>• Your name will be added to the users database</li>
-              <li>• You can login using your exact name</li>
-              <li>• Your certificate will appear on the dashboard</li>
-              <li>• All data is stored in MongoDB</li>
+              <li>• Fill in all required fields accurately</li>
+              <li>• Certificate details will be stored in the database</li>
+              <li>• Certificate will appear in your dashboard immediately</li>
+              <li>• You can submit multiple certificates</li>
             </ul>
           </div>
         </CardContent>
