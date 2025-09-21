@@ -210,6 +210,61 @@ export const skillfolioAPI = {
   },
 };
 
+// Chatbot API - Connected to Gemini AI
+export const chatbotAPI = {
+  // Send message to Gemini chatbot
+  sendMessage: async (message: string, userId?: string) => {
+    try {
+      const response = await fetch('http://localhost:8001/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      return {
+        response: data.reply,
+        suggestions: [
+          "How can I improve my coding skills?",
+          "What career paths are available in tech?",
+          "How do I prepare for technical interviews?",
+          "What programming languages should I learn?"
+        ]
+      };
+    } catch (error) {
+      console.error('Chatbot API error:', error);
+      throw error;
+    }
+  },
+
+  // Get chatbot suggestions
+  getSuggestions: async () => {
+    return {
+      suggestions: [
+        "How can I improve my coding skills?",
+        "What career paths are available in tech?",
+        "How do I prepare for technical interviews?",
+        "What programming languages should I learn?",
+        "How to build a strong portfolio?",
+        "What are the latest trends in AI?"
+      ]
+    };
+  },
+
+  // Get chatbot welcome message
+  getWelcomeMessage: async () => {
+    return {
+      message: "Hello! I'm your AI education mentor. I can help you with questions about education, skills, courses, academic progress, and career guidance. How can I assist you today?"
+    };
+  },
+};
+
 // Utility functions
 export const setAuthToken = (token: string) => {
   localStorage.setItem('access_token', token);

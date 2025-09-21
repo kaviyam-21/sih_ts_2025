@@ -23,7 +23,7 @@ async def populate_test_data():
         
         # Test users to add
         test_users = [
-            "John Doe",
+            "Aakash S",
             "Jane Smith", 
             "Alice Johnson",
             "Bob Wilson",
@@ -43,7 +43,7 @@ async def populate_test_data():
         # Add some sample certificates
         sample_certificates = [
             {
-                "student_name": "John Doe",
+                "student_name": "Aakash S",
                 "event": "Python Programming Workshop",
                 "date": datetime(2024, 1, 15),
                 "issuer": "Tech Academy",

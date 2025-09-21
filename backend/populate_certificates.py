@@ -24,7 +24,7 @@ async def create_sample_certificates():
     # Sample certificates
     certificates_data = [
         {
-            "student_name": "John Doe",
+            "student_name": "Aakash S",
             "event": "Python Programming Workshop",
             "date": datetime(2024, 1, 15),
             "issuer": "Tech Academy",

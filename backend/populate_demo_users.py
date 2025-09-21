@@ -29,7 +29,7 @@ async def populate_demo_data():
                 "email": "student1@university.edu",
                 "password": "demo123",
                 "role": "student",
-                "full_name": "John Doe"
+                "full_name": "Aakash S"
             },
             {
                 "username": "faculty1", 
@@ -83,7 +83,7 @@ async def populate_demo_data():
         
         # Add student users for certificate-based login
         student_names = [
-            "John Doe",
+            "Aakash S",
             "Jane Smith", 
             "Alice Johnson",
             "Bob Wilson",
@@ -102,7 +102,7 @@ async def populate_demo_data():
         # Add some sample certificates
         sample_certificates = [
             {
-                "student_name": "John Doe",
+                "student_name": "Aakash S",
                 "event": "Python Programming Workshop",
                 "date": datetime(2024, 1, 15),
                 "issuer": "Tech Academy",

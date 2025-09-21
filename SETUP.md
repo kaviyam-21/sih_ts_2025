@@ -78,7 +78,7 @@ python test_backend.py
 
 ### Test Complete Flow
 1. **Login**: Use any of these test users:
-   - John Doe
+   - Aakash S
    - Jane Smith
    - Alice Johnson
    - Bob Wilson

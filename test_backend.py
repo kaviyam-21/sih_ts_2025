@@ -21,7 +21,7 @@ def test_health():
 def test_login():
     """Test the login endpoint."""
     try:
-        login_data = {"student_name": "John Doe"}
+        login_data = {"student_name": "Aakash S"}
         response = requests.post(f"{BASE_URL}/login", json=login_data)
         print(f"✅ Login test: {response.status_code}")
         if response.status_code == 200:

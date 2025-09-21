@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Sidebar } from './ui/sidebar';
 import { Button } from './ui/button';
-import { MessageCircle, Home, FileText, Calendar, BarChart3, Settings, LogOut } from 'lucide-react';
+import { MessageCircle, Home, FileText, Calendar, BarChart3, Settings, LogOut, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 
 interface LayoutProps {
@@ -29,6 +29,7 @@ export function Layout({ children, userType, currentPage }: LayoutProps) {
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/dashboard' },
     { id: 'submissions', label: 'Submissions', icon: FileText, path: '/submissions' },
     { id: 'events', label: 'Event Discovery', icon: Calendar, path: '/events' },
+    { id: 'mentorship', label: 'Mentorship', icon: Users, path: '/mentorship' },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/reports' },
     { id: 'portfolio', label: 'Portfolio', icon: Settings, path: '/portfolio' },
   ];
@@ -36,7 +37,8 @@ export function Layout({ children, userType, currentPage }: LayoutProps) {
   const facultyNavItems = [
     { id: 'faculty-dashboard', label: 'Dashboard', icon: Home, path: '/faculty/dashboard' },
     { id: 'verification', label: 'Verification', icon: FileText, path: '/faculty/verify' },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3, path: '/faculty/reports' },
+    { id: 'create-event', label: 'Create Event', icon: Calendar, path: '/faculty/create-event' },
+    { id: 'mentorship', label: 'Mentorship', icon: Users, path: '/faculty/mentorship' },
   ];
 
   const navItems = userType === 'student' ? studentNavItems : facultyNavItems;

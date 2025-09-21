@@ -10,14 +10,14 @@ export function Portfolio() {
   const [portfolioStyle, setPortfolioStyle] = useState('modern');
 
   const studentData = {
-    name: "Alex Johnson",
-    email: "alex.johnson@university.edu",
-    phone: "+1 (555) 123-4567",
+    name: "Aakash Sivakumar",
+    email: "aakash.sivakumar@rajalakshmi.edu.in",
+    phone: "+91 9840000000",
     avatar: "/api/placeholder/150/150",
-    university: "Tech University",
-    major: "Computer Science",
+    university: "Rajalakshmi Engineering College",
+    major: "Computer Science and Engineering",
     yearOfStudy: "3rd Year",
-    gpa: "3.8/4.0",
+    gpa: "9.5/10",
     impactIndex: 8.7,
     bio: "Passionate computer science student with experience in full-stack development, AI/ML, and community leadership. Committed to using technology for social good and sustainable development."
   };
@@ -32,18 +32,18 @@ export function Portfolio() {
         skills: ["Cloud Computing", "AWS Services"]
       },
       {
-        title: "Google Data Analytics Certificate",
-        issuer: "Google Career Certificates",
+        title: "Google Cyber Security Certificate",
+        issuer: "Coursera",
         date: "2023-11-20",
         credentialId: "GDA-2023-456",
-        skills: ["Data Analysis", "SQL", "Tableau"]
+        skills: ["Cyber Security", "Cyber Threat Intelligence", "Cyber Security Architecture"]
       },
       {
-        title: "Scrum Master Certified",
-        issuer: "Scrum Alliance",
-        date: "2023-09-10",
+        title: "Database Management System",
+        issuer: "LinkedIn",
+        date: "2024-09-10",
         credentialId: "CSM-789-2023",
-        skills: ["Project Management", "Agile", "Leadership"]
+        skills: ["Database Management System", "SQL", "NoSQL"]
       }
     ],
     conferences: [
@@ -92,14 +92,14 @@ export function Portfolio() {
         title: "Coding Mentor",
         organization: "Code.org",
         duration: "September 2023 - Present",
-        hours: 120,
+        hours: 1,
         description: "Teaching programming basics to underserved students"
       },
       {
         title: "Food Bank Volunteer",
         organization: "City Food Bank",
         duration: "January 2023 - Present",
-        hours: 85,
+        hours: 2,
         description: "Weekly food distribution and inventory management"
       }
     ],

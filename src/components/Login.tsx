@@ -23,12 +23,12 @@ export function Login() {
     setSubmitting(true);
     try {
       // Check for demo credentials first
-      if (studentForm.username === 'student1' && studentForm.password === 'demo123') {
+      if (studentForm.username === 'Aakash S' && studentForm.password === 'demo123') {
         loginDummy({
           id: 1,
-          username: 'student1',
-          email: 'student1@university.edu',
-          full_name: 'John Doe',
+          username: 'Aakash S',
+          email: 'aakash@university.edu',
+          full_name: 'Aakash S',
           role: 'student',
           is_active: true,
           created_at: new Date().toISOString(),
@@ -64,12 +64,12 @@ export function Login() {
     setSubmitting(true);
     try {
       // Dummy credentials: faculty1 / demo123
-      if (facultyForm.username === 'faculty1' && facultyForm.password === 'demo123') {
+      if (facultyForm.username === 'Kavya' && facultyForm.password === 'demo123') {
         loginDummy({
           id: 2,
-          username: 'faculty1',
-          email: 'faculty1@university.edu',
-          full_name: 'Dr. Taylor Smith',
+          username: 'Kavya',
+          email: 'kavya@university.edu',
+          full_name: 'Prof. Kavya',
           role: 'faculty',
           is_active: true,
           created_at: new Date().toISOString(),
@@ -99,12 +99,12 @@ export function Login() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-teal-50 flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-xl border-0">
         <CardHeader className="text-center pb-6">
-          <div className="mx-auto w-16 h-16 bg-gradient-to-r from-blue-600 to-teal-600 rounded-full flex items-center justify-center mb-4">
-            <GraduationCap className="w-8 h-8 text-white" />
+          <div className="mx-auto w-16 h-16 bg-gradient-to-r from-red-600 to-red-600 rounded-full flex items-center justify-center mb-4">
+            <img src="/favicon.png" alt="Skillfolio" className="w-16 h-16" />
           </div>
           <CardTitle className="text-2xl font-bold text-gray-900">Welcome to Skillfolio</CardTitle>
           <CardDescription className="text-gray-600">
-            Smart Student Hub - Manage your academic achievements
+            Smart Student Hub - Manage all your achievements at one place
           </CardDescription>
         </CardHeader>
 
@@ -157,7 +157,7 @@ export function Login() {
               </form>
               <div className="mt-4 text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
                 <p><strong>Demo Credentials:</strong></p>
-                <p>Username: <code>student1</code></p>
+                <p>Username: <code>Aakash S</code></p>
                 <p>Password: <code>demo123</code></p>
               </div>
             </TabsContent>
@@ -192,7 +192,7 @@ export function Login() {
               </form>
               <div className="mt-4 text-sm text-gray-600 bg-teal-50 p-3 rounded-lg">
                 <p><strong>Demo Credentials:</strong></p>
-                <p>Username: <code>faculty1</code></p>
+                <p>Username: <code>Kavya</code></p>
                 <p>Password: <code>demo123</code></p>
               </div>
             </TabsContent>
@@ -201,7 +201,7 @@ export function Login() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
               Students: Login with your name after submitting a certificate<br/>
-              Faculty: username <strong>faculty1</strong> (password: <strong>demo123</strong>)
+              Faculty: username <strong>Kavya</strong> (password: <strong>demo123</strong>)
             </p>
           </div>
         </CardContent>

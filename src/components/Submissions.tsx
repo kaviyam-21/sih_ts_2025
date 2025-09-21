@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -8,15 +8,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { Upload, FileText, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { Upload, FileText, Clock, CheckCircle, XCircle, X } from 'lucide-react';
 import { useDataStore } from '../hooks/useDataStore';
 
 export function Submissions() {
   const { submissions, addSubmission } = useDataStore();
   const [selectedType, setSelectedType] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({ title: '', type: '', description: '' });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const activityTypes = [
     'Conferences',
@@ -60,15 +65,104 @@ export function Submissions() {
     Rejected: submissions.filter(s => s.status === 'Rejected').length
   }), [submissions]);
 
-  const handleSubmit = () => {
-    if (!form.title) return;
-    addSubmission({
-      title: form.title,
-      type: form.type || 'Certifications',
-      description: form.description,
-      status: 'Pending'
-    });
-    setForm({ title: '', type: '', description: '' });
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+      if (!allowedTypes.includes(file.type)) {
+        setUploadError('Please select a PDF, JPG, or PNG file');
+        return;
+      }
+      
+      // Validate file size (10MB limit)
+      if (file.size > 10 * 1024 * 1024) {
+        setUploadError('File size must be less than 10MB');
+        return;
+      }
+      
+      setSelectedFile(file);
+      setUploadError(null);
+    }
+  };
+
+  const handleFileDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (file) {
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+      if (!allowedTypes.includes(file.type)) {
+        setUploadError('Please select a PDF, JPG, or PNG file');
+        return;
+      }
+      
+      if (file.size > 10 * 1024 * 1024) {
+        setUploadError('File size must be less than 10MB');
+        return;
+      }
+      
+      setSelectedFile(file);
+      setUploadError(null);
+    }
+  };
+
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+  };
+
+  const removeFile = () => {
+    setSelectedFile(null);
+    setUploadError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!form.title) {
+      setUploadError('Please enter a title');
+      return;
+    }
+    
+    if (!selectedFile) {
+      setUploadError('Please select a file to upload');
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadProgress(0);
+    setUploadError(null);
+
+    try {
+      // Simulate file upload progress
+      for (let i = 0; i <= 100; i += 10) {
+        setUploadProgress(i);
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+
+      // Add submission with file info
+      addSubmission({
+        title: form.title,
+        type: form.type || 'Certifications',
+        description: form.description,
+        status: 'Pending',
+        document: selectedFile.name,
+        dateSubmitted: new Date().toISOString()
+      });
+
+      // Reset form
+      setForm({ title: '', type: '', description: '' });
+      setSelectedFile(null);
+      setUploadProgress(0);
+      
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } catch (error) {
+      setUploadError('Failed to upload file. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -243,21 +337,90 @@ export function Submissions() {
 
               <div className="space-y-2">
                 <Label htmlFor="document">Upload Document</Label>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors">
-                  <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                  <p className="text-sm text-gray-600">
-                    Click to upload or drag and drop your document
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    PDF, JPG, PNG files up to 10MB
-                  </p>
-                  <Input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
+                <div 
+                  className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer ${
+                    selectedFile 
+                      ? 'border-green-400 bg-green-50' 
+                      : 'border-gray-300 hover:border-blue-400'
+                  }`}
+                  onClick={() => fileInputRef.current?.click()}
+                  onDrop={handleFileDrop}
+                  onDragOver={handleDragOver}
+                >
+                  {selectedFile ? (
+                    <div className="space-y-2">
+                      <FileText className="w-8 h-8 text-green-600 mx-auto" />
+                      <p className="text-sm text-green-700 font-medium">{selectedFile.name}</p>
+                      <p className="text-xs text-green-600">
+                        {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeFile();
+                        }}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <X className="w-4 h-4 mr-1" />
+                        Remove
+                      </Button>
+                    </div>
+                  ) : (
+                    <div>
+                      <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                      <p className="text-sm text-gray-600">
+                        Click to upload or drag and drop your document
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        PDF, JPG, PNG files up to 10MB
+                      </p>
+                    </div>
+                  )}
+                  <Input 
+                    ref={fileInputRef}
+                    type="file" 
+                    className="hidden" 
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={handleFileSelect}
+                  />
                 </div>
+                
+                {uploadError && (
+                  <p className="text-sm text-red-600">{uploadError}</p>
+                )}
+                
+                {isUploading && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span>Uploading...</span>
+                      <span>{uploadProgress}%</span>
+                    </div>
+                    <Progress value={uploadProgress} className="w-full" />
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end space-x-3">
-                <Button variant="outline">Save as Draft</Button>
-                <Button className="bg-blue-600 hover:bg-blue-700" onClick={handleSubmit}>Submit for Review</Button>
+                <Button 
+                  variant="outline" 
+                  disabled={isUploading}
+                  onClick={() => {
+                    setForm({ title: '', type: '', description: '' });
+                    removeFile();
+                  }}
+                >
+                  Clear Form
+                </Button>
+                <Button 
+                  className="bg-blue-600 hover:bg-blue-700" 
+                  onClick={handleSubmit}
+                  disabled={isUploading || !form.title || !selectedFile}
+                >
+                  {isUploading ? 'Uploading...' : 'Submit for Review'}
+                </Button>
               </div>
             </CardContent>
           </Card>

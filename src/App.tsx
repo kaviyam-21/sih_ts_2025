@@ -8,6 +8,10 @@ import { EventDiscovery } from './components/EventDiscovery';
 import { Portfolio } from './components/Portfolio';
 import { Reports } from './components/Reports';
 import { FacultyDashboard } from './components/FacultyDashboard';
+import { FacultyVerification } from './components/FacultyVerification';
+import { CreateEvent } from './components/CreateEvent';
+import { FacultyMentorship } from './components/FacultyMentroship';
+import { StudentMentorship } from './components/StudentMentorship';
 import { CertificateSubmission } from './components/CertificateSubmission';
 import { useAuth } from './hooks/useAuth';
 
@@ -97,6 +101,16 @@ export default function App() {
           } 
         />
         <Route 
+          path="/mentorship" 
+          element={
+            <ProtectedRoute requiredRole="student">
+              <Layout userType="student" currentPage="mentorship">
+                <StudentMentorship />
+              </Layout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
           path="/reports" 
           element={
             <ProtectedRoute requiredRole="student">
@@ -127,10 +141,30 @@ export default function App() {
           element={
             <ProtectedRoute requiredRole="faculty">
               <Layout userType="faculty" currentPage="verification">
-                <FacultyDashboard />
+                <FacultyVerification />
               </Layout>
             </ProtectedRoute>
           } 
+        />
+        <Route
+          path="/faculty/create-event"
+          element={
+            <ProtectedRoute requiredRole="faculty">
+              <Layout userType="faculty" currentPage="create-event">
+                <CreateEvent />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/faculty/mentorship"
+          element={
+            <ProtectedRoute requiredRole="faculty">
+              <Layout userType="faculty" currentPage="mentorship">
+                <FacultyMentorship />
+              </Layout>
+            </ProtectedRoute>
+          }
         />
         <Route 
           path="/faculty/reports" 
